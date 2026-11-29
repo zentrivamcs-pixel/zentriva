@@ -57,7 +57,10 @@ footer button{background:none;border:0;color:var(--muted);text-decoration:underl
 .groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
 .g{border-top:6px solid var(--find)}.g.KS{border-top-color:var(--seek)}.g.CO{border-top-color:#8a6a2c}.g.CO h2{color:#8a6a2c}
 .g h2{font-size:20px;color:var(--find)}.g.KS h2{color:var(--seek)}
-ol{margin:0;padding-left:0;list-style:none}ol li{padding:7px 0;border-bottom:1px solid var(--line)}
+ol{margin:0;padding-left:0;list-style:none}ol li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+ol .who{flex:1;color:inherit;font-size:inherit;white-space:normal}
+ol button.rm{flex:none;background:none;border:1px solid var(--line);border-radius:8px;color:var(--seek);font:600 13px "Source Sans 3",sans-serif;padding:6px 10px;min-height:36px;cursor:pointer}
+ol button.rm:hover{border-color:var(--seek)}ol button.rm:disabled{opacity:.6;cursor:default}
 ol b{display:inline-block;min-width:4.2em;font-variant-numeric:tabular-nums}
 ol span{color:var(--muted);font-size:14px;white-space:nowrap}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right}

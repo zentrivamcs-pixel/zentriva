@@ -8,6 +8,7 @@
 //   POST { action: 'spin', name, age, gender }           → { registrant }  (public)
 //   POST { action: 'coordinator', name, age, gender, code } → { registrant }
 //   POST { action: 'groups', pin }                       → { registrants: [...] }
+//   POST { action: 'delete', pin, tag }                  → { registrants: [...] } (after removal)
 //   GET  (admin bearer token)                            → { registrants: [...] }
 //
 // Secrets (Vercel env, main project): YOUTH_ORGANISER_PIN, YOUTH_COORD_CODE.
@@ -63,6 +64,16 @@ module.exports = async (req, res) => {
 
     if (body.action === 'groups') {
       if (!await checkSecret(db, res, 'pin', body.pin, 'YOUTH_ORGANISER_PIN', 'That PIN is not correct.')) return;
+      return res.status(200).json({ registrants: await youth.listRegistrants(db) });
+    }
+
+    if (body.action === 'delete') {
+      if (!await checkSecret(db, res, 'pin', body.pin, 'YOUTH_ORGANISER_PIN', 'That PIN is not correct.')) return;
+      const tag = typeof body.tag === 'string' ? body.tag.trim().toUpperCase() : '';
+      if (!/^(KF|KS|CO)-\d{1,6}$/.test(tag)) return res.status(400).json({ error: 'Unknown badge tag.' });
+      if (!await youth.deleteRegistrant(db, tag)) {
+        return res.status(404).json({ error: `${tag} is not registered (already removed?).` });
+      }
       return res.status(200).json({ registrants: await youth.listRegistrants(db) });
     }
 

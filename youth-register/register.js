@@ -10,7 +10,7 @@ function screen(id){["s-form","s-spin","s-done","s-admin"].forEach(function(s){$
 /* every server call is one POST to /api/youth (proxied to zentrivacoop.com) */
 function api(body){return fetch("/api/youth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
  .catch(function(){throw new Error("No connection. Check your internet and try again.")})
- .then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok)throw new Error(d.error||"Something went wrong.");return d})})}
+ .then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok){var e=new Error(d.error||"Something went wrong.");e.code=d.code;e.status=r.status;throw e}return d})})}
 function msg(e){return String(e&&e.message||e).replace(/^Exception:\s*/,"").replace(/^Error:\s*/,"")}
 
 /* wheel */
@@ -152,11 +152,19 @@ $("refresh").addEventListener("click",loadAdmin);
 function renderAdmin(){
  ["KF","KS","CO"].forEach(function(c){var l=adminRows.filter(function(r){return r.code===c}).sort(function(a,b){return a.tag<b.tag?-1:1});
   $("h"+c).textContent=NAMES[c]+" ("+l.length+")";
-  $("l"+c).innerHTML=l.map(function(r){return "<li><b>"+esc(r.tag)+"</b> "+esc(r.name)+" <span>· "+r.age+" · "+esc(r.gender)+"</span></li>"}).join("")||'<li class="note">No one yet</li>'});
+  $("l"+c).innerHTML=l.map(function(r){return '<li><span class="who"><b>'+esc(r.tag)+"</b> "+esc(r.name)+" <span>· "+r.age+" · "+esc(r.gender)+'</span></span><button type="button" class="rm" data-tag="'+esc(r.tag)+'" data-name="'+esc(r.name)+'" aria-label="Remove '+esc(r.tag)+" "+esc(r.name)+'">Remove</button></li>'}).join("")||'<li class="note">No one yet</li>'});
  var out="";GRADES.forEach(function(g){["Male","Female"].forEach(function(s){
   var f=0,k=0;adminRows.forEach(function(r){if(grade(r.age)===g[0]&&r.gender===s){if(r.code==="KF")f++;else if(r.code==="KS")k++}});
   if(f||k)out+="<tr><td>"+g[0]+"</td><td>"+s+'</td><td class="n">'+f+'</td><td class="n">'+k+"</td></tr>"})});
  $("bal").innerHTML=out||'<tr><td colspan="4" class="note">No registrations yet.</td></tr>'}
+/* remove one registrant (PIN-checked on the server); the list redraws from the reply */
+$("adminView").addEventListener("click",function(e){
+ var b=e.target.closest&&e.target.closest("button.rm");if(!b||b.disabled)return;
+ var tag=b.getAttribute("data-tag"),name=b.getAttribute("data-name");
+ if(!window.confirm("Remove "+tag+" "+name+"?\n\nTheir registration is deleted and their badge will no longer be valid. This cannot be undone."))return;
+ b.disabled=true;b.textContent="Removing…";
+ api({action:"delete",pin:pinVal,tag:tag}).then(function(d){adminRows=d.registrants;renderAdmin();$("copied").textContent="Removed "+tag+" "+name+"."})
+ .catch(function(err){b.disabled=false;b.textContent="Remove";$("copied").textContent=msg(err);if(err.status===404)loadAdmin()})});
 $("copy").addEventListener("click",function(){
  var txt=["KF","KS","CO"].map(function(c){var l=adminRows.filter(function(r){return r.code===c}).sort(function(a,b){return a.tag<b.tag?-1:1});
   return NAMES[c]+" ("+l.length+")\n"+l.map(function(r){return r.tag+"  "+r.name}).join("\n")}).join("\n\n");
@@ -180,5 +188,10 @@ $("export").addEventListener("click",function(){
  $("copied").textContent="Downloaded "+rows.length+" "+(rows.length===1?"person":"people")+"."});
 
 /* returning visitor sees their card */
-try{var mine=JSON.parse(localStorage.getItem(KEY)||"null");if(mine&&mine.tag)showResult(mine)}catch(e){}
+try{var mine=JSON.parse(localStorage.getItem(KEY)||"null");if(mine&&mine.tag){showResult(mine);
+ /* confirm it is still on the server: an organiser may have removed it */
+ api({action:"lookup",name:mine.name,age:String(mine.age)}).then(function(d){var r=d.registrant;if(!r||r.tag!==mine.tag)throw{gone:true}})
+ .catch(function(err){if(!(err&&(err.gone||err.code==="NAME_TAKEN")))return; /* offline etc.: keep showing the saved badge */
+  try{localStorage.removeItem(KEY)}catch(e){}
+  if(current&&current.tag===mine.tag&&!$("s-done").hidden){current=null;$("f").reset();screen("s-form")}})}}catch(e){}
 })();

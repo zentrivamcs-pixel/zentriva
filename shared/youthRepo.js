@@ -239,6 +239,17 @@ async function listRegistrants(db) {
   return result.rows.map((r) => toPublic(r, false));
 }
 
+// Removes one registrant by badge tag (e.g. "KF-004"). Returns true when a row
+// was deleted. Other tags keep their numbers; new tags continue from the
+// highest one still held in that group.
+async function deleteRegistrant(db, tag) {
+  const result = await db.execute({
+    sql: 'DELETE FROM youth_registrants WHERE tag = ?',
+    args: [String(tag).trim().toUpperCase()],
+  });
+  return result.rowsAffected > 0;
+}
+
 // --- Lockout: 10 wrong secrets of one kind in 10 minutes blocks that kind ---
 
 const MAX_FAILURES = 10;
@@ -263,5 +274,5 @@ async function recordFailure(db, kind) {
 
 module.exports = {
   GROUPS, GRADES, ensureSchema, cleanPerson, gradeFor, nameKey, NameTakenError,
-  register, lookup, listRegistrants, isLockedOut, recordFailure,
+  register, lookup, listRegistrants, deleteRegistrant, isLockedOut, recordFailure,
 };
