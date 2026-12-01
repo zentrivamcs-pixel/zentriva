@@ -53,6 +53,18 @@ groups as plain text instead. Or query the table in the Turso dashboard
 (`SELECT tag, full_name, age, gender, age_grade, group_name, created_at FROM
 youth_registrants ORDER BY code, seq`) and export it as CSV.
 
+## Exporting badges (PDF or images)
+Organiser view → **Badges** card. Tick people in the group lists (each group
+has an **All** box; **Select everyone** ticks the lot), then:
+- **Download PDF**: one PDF, one A4 page per person, ordered Finders,
+  Seekers, Coordinators then by tag (`CTCA-Badges-All|Kingdom-Finders|Selected-YYYY-MM-DD.pdf`).
+- **Download image / images (.zip)**: one person saves a PNG
+  (`KF-001-ADA-OKAFOR.png`); several save one .zip of PNGs.
+
+Badges are drawn in the browser from the same design registrants see, so
+nothing extra runs on the server. Large exports (hundreds of people) take a
+little while; the card shows "Preparing badge N of M".
+
 ## Undo
 Remove the domain from this project and delete the `ctca` DNS record. The
 `youth_registrants` table can stay; nothing else reads it.

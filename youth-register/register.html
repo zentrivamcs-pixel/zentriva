@@ -61,6 +61,10 @@ ol{margin:0;padding-left:0;list-style:none}ol li{padding:7px 0;border-bottom:1px
 ol .who{flex:1;color:inherit;font-size:inherit;white-space:normal}
 ol button.rm{flex:none;background:none;border:1px solid var(--line);border-radius:8px;color:var(--seek);font:600 13px "Source Sans 3",sans-serif;padding:6px 10px;min-height:36px;cursor:pointer}
 ol button.rm:hover{border-color:var(--seek)}ol button.rm:disabled{opacity:.6;cursor:default}
+ol label.who{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;cursor:pointer}
+ol label.who input,.gh input{width:20px;height:20px;margin:0;align-self:center;flex:none;accent-color:var(--find)}
+.gh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:14px}.gh h2{margin:0}
+.gh label.all{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;cursor:pointer;min-height:44px;white-space:nowrap}
 ol b{display:inline-block;min-width:4.2em;font-variant-numeric:tabular-nums}
 ol span{color:var(--muted);font-size:14px;white-space:nowrap}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right}
@@ -138,8 +142,12 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:7px 8px;b
   <div class="err" id="perr"></div></form></div>
  <div id="adminView" hidden>
   <div class="row" style="justify-content:flex-start;margin:0"><button class="btn" id="refresh">Refresh</button><button class="btn ghost" id="export">Download for Excel</button><button class="btn ghost" id="copy">Copy lists</button><button class="btn ghost" id="aclose">Close</button><span class="note" id="copied" style="align-self:center"></span></div>
-  <div class="groups"><div class="card g KF"><h2 id="hKF">Kingdom Finders</h2><ol id="lKF"></ol></div><div class="card g KS"><h2 id="hKS">Kingdom Seekers</h2><ol id="lKS"></ol></div></div>
-  <div class="card g CO" style="margin-top:16px"><h2 id="hCO">Coordinators</h2><ol id="lCO"></ol></div>
+  <div class="card" id="bbar" style="margin-top:16px"><h2>Badges</h2>
+   <p class="note" style="margin:0 0 12px">Tick people in the lists below, or a whole group, then download their badges: one PDF with each person on their own page, or the badge pictures (one image, or a .zip when there are several).</p>
+   <div class="row" style="justify-content:flex-start;margin:0"><button class="btn" id="bpdf" type="button">Download PDF</button><button class="btn ghost" id="bimg" type="button">Download images</button><button class="btn ghost" id="selAll" type="button">Select everyone</button><button class="btn ghost" id="selNone" type="button">Clear</button></div>
+   <div class="note" id="selInfo" aria-live="polite" style="margin-top:10px">No one selected.</div></div>
+  <div class="groups"><div class="card g KF"><div class="gh"><h2 id="hKF">Kingdom Finders</h2><label class="all"><input type="checkbox" class="selg" data-code="KF"> All</label></div><ol id="lKF"></ol></div><div class="card g KS"><div class="gh"><h2 id="hKS">Kingdom Seekers</h2><label class="all"><input type="checkbox" class="selg" data-code="KS"> All</label></div><ol id="lKS"></ol></div></div>
+  <div class="card g CO" style="margin-top:16px"><div class="gh"><h2 id="hCO">Coordinators</h2><label class="all"><input type="checkbox" class="selg" data-code="CO"> All</label></div><ol id="lCO"></ol></div>
   <div class="card" style="margin-top:16px"><h2>Balance check</h2><table><thead><tr><th>Age grade</th><th>Gender</th><th class="n">Finders</th><th class="n">Seekers</th></tr></thead><tbody id="bal"></tbody></table>
   <p class="note">Download for Excel saves everyone in one file (.csv) that opens in Excel or Google Sheets.</p></div>
  </div>

@@ -4,7 +4,7 @@ var GRADES=[["Children (under 13)",0,12],["Teens (13–17)",13,17],["Youth (18�
 function grade(a){for(var i=0;i<GRADES.length;i++)if(a>=GRADES[i][1]&&a<=GRADES[i][2])return GRADES[i][0];return GRADES[3][0]}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-var KEY="seekYeFirst.mine",person=null,adminRows=[],pinVal="";
+var KEY="seekYeFirst.mine",person=null,adminRows=[],pinVal="",picked={};
 function screen(id){["s-form","s-spin","s-done","s-admin"].forEach(function(s){$(s).hidden=s!==id});
  var wide=id==="s-admin";$("mwrap").classList.toggle("admin",wide);$("hwrap").classList.toggle("admin",wide);$("org").parentNode.hidden=wide;window.scrollTo(0,0)}
 /* every server call is one POST to /api/youth (proxied to zentrivacoop.com) */
@@ -96,14 +96,24 @@ o+='</g><rect y="292" width="600" height="8" fill="'+gold+'"/>';
  o+='<rect y="828" width="600" height="72" fill="'+deep+'"/><rect y="828" width="600" height="5" fill="'+gold+'"/>';
  o+='<text x="300" y="872" text-anchor="middle" fill="#fff" font-family="Source Sans 3,Arial,sans-serif" font-size="17" font-style="italic">“…and all these things shall be added unto you.”</text>';
  return o+'</g></svg>'}
+/* draws a badge on a w×h canvas; bg fills the rounded corners (JPEG has no transparency) */
+function badgeCanvas(r,w,h,bg){return new Promise(function(done,fail){var img=new Image();
+ img.onload=function(){var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");
+  if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}x.drawImage(img,0,0,w,h);done(c)};
+ img.onerror=function(){fail(new Error("Could not draw the badge for "+r.tag+"."))};
+ img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(badgeSVG(r))})}
+function canvasBlob(c,type,q){return new Promise(function(done,fail){c.toBlob(function(b){b?done(b):fail(new Error("This browser could not save the image."))},type,q)})}
+function blobBytes(b){return b.arrayBuffer?b.arrayBuffer().then(function(a){return new Uint8Array(a)}):new Promise(function(done){var fr=new FileReader();fr.onload=function(){done(new Uint8Array(fr.result))};fr.readAsArrayBuffer(b)})}
+function download(blob,filename){var url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);
+ try{a.click()}catch(e){}a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000)}
 $("saveBadge").addEventListener("click",function(){
- if(!current)return;var svg=badgeSVG(current),img=new Image();
- img.onload=function(){var c=document.createElement("canvas");c.width=1200;c.height=1800;var x=c.getContext("2d");x.drawImage(img,0,0,1200,1800);
-  var url=c.toDataURL("image/png"),a=document.createElement("a");a.href=url;a.download="CTCA-Badge-"+current.tag+".png";document.body.appendChild(a);
+ if(!current)return;var r=current;
+ badgeCanvas(r,1200,1800).then(function(c){
+  var url=c.toDataURL("image/png"),a=document.createElement("a");a.href=url;a.download="CTCA-Badge-"+r.tag+".png";document.body.appendChild(a);
   try{a.click()}catch(e){}a.remove();
-  $("badge").innerHTML='<img alt="Badge for '+esc(current.name)+'" src="'+url+'">';
-  $("saveNote").textContent="If it didn't download, press and hold the badge and choose Save image (or take a screenshot)."};
- img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)});
+  $("badge").innerHTML='<img alt="Badge for '+esc(r.name)+'" src="'+url+'">';
+  $("saveNote").textContent="If it didn't download, press and hold the badge and choose Save image (or take a screenshot)."})
+ .catch(function(err){$("saveNote").textContent=msg(err)+" Take a screenshot of your badge instead."})});
 
 /* form — same name rules as the server (shared/youthRepo.js cleanPerson), which stays the enforcement */
 var PART_RE=null,LETTER_RE=null;try{PART_RE=new RegExp("^\\p{L}[\\p{L}\\p{M}'’.-]*$","u");LETTER_RE=new RegExp("\\p{L}","gu")}catch(e){}
@@ -149,10 +159,15 @@ function loadAdmin(){$("pgo").disabled=$("refresh").disabled=true;
  .catch(function(err){$("perr").textContent=msg(err)}).then(function(){$("pgo").disabled=$("refresh").disabled=false})}
 $("pf").addEventListener("submit",function(e){e.preventDefault();pinVal=$("pin").value;loadAdmin()});
 $("refresh").addEventListener("click",loadAdmin);
+/* KF, KS, CO, then by badge number (numeric, so KF-1000 comes after KF-999) */
+var ORDER={KF:0,KS:1,CO:2};
+function tagNum(t){return parseInt(String(t).split("-")[1],10)||0}
+function byGroupTag(a,b){return ((ORDER[a.code]==null?9:ORDER[a.code])-(ORDER[b.code]==null?9:ORDER[b.code]))||(tagNum(a.tag)-tagNum(b.tag))}
 function renderAdmin(){
- ["KF","KS","CO"].forEach(function(c){var l=adminRows.filter(function(r){return r.code===c}).sort(function(a,b){return a.tag<b.tag?-1:1});
+ ["KF","KS","CO"].forEach(function(c){var l=adminRows.filter(function(r){return r.code===c}).sort(byGroupTag);
   $("h"+c).textContent=NAMES[c]+" ("+l.length+")";
-  $("l"+c).innerHTML=l.map(function(r){return '<li><span class="who"><b>'+esc(r.tag)+"</b> "+esc(r.name)+" <span>· "+r.age+" · "+esc(r.gender)+'</span></span><button type="button" class="rm" data-tag="'+esc(r.tag)+'" data-name="'+esc(r.name)+'" aria-label="Remove '+esc(r.tag)+" "+esc(r.name)+'">Remove</button></li>'}).join("")||'<li class="note">No one yet</li>'});
+  $("l"+c).innerHTML=l.map(function(r){return '<li><label class="who"><input type="checkbox" class="sel" value="'+esc(r.tag)+'"'+(picked[r.tag]?" checked":"")+'><b>'+esc(r.tag)+"</b> "+esc(r.name)+" <span>· "+r.age+" · "+esc(r.gender)+'</span></label><button type="button" class="rm" data-tag="'+esc(r.tag)+'" data-name="'+esc(r.name)+'" aria-label="Remove '+esc(r.tag)+" "+esc(r.name)+'">Remove</button></li>'}).join("")||'<li class="note">No one yet</li>'});
+ syncPicked();
  var out="";GRADES.forEach(function(g){["Male","Female"].forEach(function(s){
   var f=0,k=0;adminRows.forEach(function(r){if(grade(r.age)===g[0]&&r.gender===s){if(r.code==="KF")f++;else if(r.code==="KS")k++}});
   if(f||k)out+="<tr><td>"+g[0]+"</td><td>"+s+'</td><td class="n">'+f+'</td><td class="n">'+k+"</td></tr>"})});
@@ -166,7 +181,7 @@ $("adminView").addEventListener("click",function(e){
  api({action:"delete",pin:pinVal,tag:tag}).then(function(d){adminRows=d.registrants;renderAdmin();$("copied").textContent="Removed "+tag+" "+name+"."})
  .catch(function(err){b.disabled=false;b.textContent="Remove";$("copied").textContent=msg(err);if(err.status===404)loadAdmin()})});
 $("copy").addEventListener("click",function(){
- var txt=["KF","KS","CO"].map(function(c){var l=adminRows.filter(function(r){return r.code===c}).sort(function(a,b){return a.tag<b.tag?-1:1});
+ var txt=["KF","KS","CO"].map(function(c){var l=adminRows.filter(function(r){return r.code===c}).sort(byGroupTag);
   return NAMES[c]+" ("+l.length+")\n"+l.map(function(r){return r.tag+"  "+r.name}).join("\n")}).join("\n\n");
  var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();
  var ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();$("copied").textContent=ok?"Copied.":"Copy blocked — select the lists instead."});
@@ -177,15 +192,104 @@ function csvCell(v){var s=String(v==null?"":v);
  return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 $("export").addEventListener("click",function(){
  if(!adminRows.length){$("copied").textContent="No registrations to export yet.";return}
- var order={KF:0,KS:1,CO:2},rows=adminRows.slice().sort(function(a,b){return (order[a.code]-order[b.code])||(a.tag<b.tag?-1:a.tag>b.tag?1:0)});
+ var rows=adminRows.slice().sort(byGroupTag);
  var lines=[["Tag","Name","Age","Gender","Age grade","Group"]].concat(rows.map(function(r){return [r.tag,r.name,r.age,r.gender,grade(r.age),NAMES[r.code]||r.group]}))
   .map(function(l){return l.map(csvCell).join(",")});
- var d=new Date(),day=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
  /* BOM so Excel reads the file as UTF-8 (names with accents, the – in age grades) */
  var url=URL.createObjectURL(new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}));
- var a=document.createElement("a");a.href=url;a.download="youth-registrations-"+day+".csv";document.body.appendChild(a);a.click();a.remove();
+ var a=document.createElement("a");a.href=url;a.download="youth-registrations-"+today()+".csv";document.body.appendChild(a);a.click();a.remove();
  setTimeout(function(){URL.revokeObjectURL(url)},1000);
  $("copied").textContent="Downloaded "+rows.length+" "+(rows.length===1?"person":"people")+"."});
+
+/* ---- badge export: tick people, then one PDF (one badge per A4 page) or the badge PNGs ---- */
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function people(n){return n+" "+(n===1?"person":"people")}
+function pickedRows(){return adminRows.filter(function(r){return picked[r.tag]}).sort(byGroupTag)}
+var busy=false;
+/* drops ticks for people no longer listed, then redraws the "All" boxes and the count */
+function syncPicked(){
+ var have={};adminRows.forEach(function(r){have[r.tag]=1});
+ Object.keys(picked).forEach(function(t){if(!have[t])delete picked[t]});
+ Array.prototype.forEach.call(document.querySelectorAll(".selg"),function(box){
+  var l=adminRows.filter(function(r){return r.code===box.getAttribute("data-code")}),n=l.filter(function(r){return picked[r.tag]}).length;
+  box.checked=!!l.length&&n===l.length;box.indeterminate=n>0&&n<l.length;box.disabled=!l.length});
+ $("bpdf").disabled=$("bimg").disabled=busy;if(busy)return;
+ var n=pickedRows().length;
+ $("bimg").textContent=n>1?"Download images (.zip)":"Download image";
+ $("selInfo").textContent=n?people(n)+" selected"+(n===adminRows.length?" (everyone)":"")+".":"No one selected."}
+$("adminView").addEventListener("change",function(e){var t=e.target;
+ if(t.classList.contains("sel")){if(t.checked)picked[t.value]=true;else delete picked[t.value];syncPicked()}
+ else if(t.classList.contains("selg")){var code=t.getAttribute("data-code"),on=t.checked;
+  adminRows.forEach(function(r){if(r.code===code){if(on)picked[r.tag]=true;else delete picked[r.tag]}});renderAdmin()}});
+$("selAll").addEventListener("click",function(){adminRows.forEach(function(r){picked[r.tag]=true});renderAdmin()});
+$("selNone").addEventListener("click",function(){picked={};renderAdmin()});
+
+/* file names: CTCA-Badges-All / -Kingdom-Finders / -Selected-<date>; KF-001-ADA-OKAFOR.png */
+function exportName(rows){var codes={};rows.forEach(function(r){codes[r.code]=1});var k=Object.keys(codes),what="Selected";
+ if(rows.length===adminRows.length)what="All";
+ else if(k.length===1&&rows.length===adminRows.filter(function(r){return r.code===k[0]}).length)what=(NAMES[k[0]]||k[0]).replace(/ /g,"-");
+ return "CTCA-Badges-"+what+"-"+today()}
+function imageName(r){return r.tag+"-"+String(r.name).normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)+".png"}
+
+/* minimal PDF 1.4: each page is A4 with one JPEG badge centred inside a 0.5in margin */
+function pdfOf(pages){
+ var enc=new TextEncoder(),parts=[],pos=0,offs=[],n=pages.length,total=2+3*n,PW=595.28,PH=841.89,M=36,kids=[];
+ function put(x){if(typeof x==="string")x=enc.encode(x);parts.push(x);pos+=x.length}
+ function obj(id,s){offs[id]=pos;put(id+" 0 obj\n"+s+"\nendobj\n")}
+ put("%PDF-1.4\n%âãÏÓ\n");
+ for(var i=0;i<n;i++)kids.push((3+3*i)+" 0 R");
+ obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+ obj(2,"<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+n+" >>");
+ pages.forEach(function(p,i){var id=3+3*i,s=Math.min((PW-2*M)/p.w,(PH-2*M)/p.h),w=p.w*s,h=p.h*s;
+  obj(id,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+PW+" "+PH+"] /Resources << /XObject << /B "+(id+1)+" 0 R >> >> /Contents "+(id+2)+" 0 R >>");
+  offs[id+1]=pos;
+  put((id+1)+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+p.w+" /Height "+p.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+p.bytes.length+" >>\nstream\n");
+  put(p.bytes);put("\nendstream\nendobj\n");
+  var cs="q "+w.toFixed(2)+" 0 0 "+h.toFixed(2)+" "+((PW-w)/2).toFixed(2)+" "+((PH-h)/2).toFixed(2)+" cm /B Do Q";
+  obj(id+2,"<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream")});
+ var xref=pos,lines=["xref","0 "+(total+1),"0000000000 65535 f "];
+ for(var k=1;k<=total;k++)lines.push(("000000000"+offs[k]).slice(-10)+" 00000 n ");
+ put(lines.join("\n")+"\ntrailer\n<< /Size "+(total+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
+ return new Blob(parts,{type:"application/pdf"})}
+
+/* minimal .zip (stored, no compression: PNGs are already compressed) */
+var CRC=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){var c=-1;for(var i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^-1)>>>0}
+function zipOf(files){
+ var enc=new TextEncoder(),parts=[],cd=[],pos=0,cdLen=0,d=new Date(),
+  time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),date=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+ files.forEach(function(f){var name=enc.encode(f.name),crc=crc32(f.bytes),len=f.bytes.length;
+  var L=new Uint8Array(30+name.length),v=new DataView(L.buffer);
+  v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(10,time,true);v.setUint16(12,date,true);
+  v.setUint32(14,crc,true);v.setUint32(18,len,true);v.setUint32(22,len,true);v.setUint16(26,name.length,true);L.set(name,30);
+  var C=new Uint8Array(46+name.length),w=new DataView(C.buffer);
+  w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(12,time,true);w.setUint16(14,date,true);
+  w.setUint32(16,crc,true);w.setUint32(20,len,true);w.setUint32(24,len,true);w.setUint16(28,name.length,true);w.setUint32(42,pos,true);C.set(name,46);
+  parts.push(L,f.bytes);pos+=L.length+len;cd.push(C);cdLen+=C.length});
+ var E=new Uint8Array(22),e=new DataView(E.buffer);
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdLen,true);e.setUint32(16,pos,true);
+ return new Blob(parts.concat(cd,[E]),{type:"application/zip"})}
+
+function runExport(kind){
+ if(busy)return;var rows=pickedRows();
+ if(!rows.length){$("selInfo").textContent="Tick at least one person first (or press Select everyone).";return}
+ busy=true;syncPicked();
+ var base=exportName(rows),out=[],i=0;
+ /* one badge at a time keeps memory low on phones */
+ function next(){if(i>=rows.length)return Promise.resolve();var r=rows[i++];
+  $("selInfo").textContent="Preparing badge "+i+" of "+rows.length+"…";
+  var job=kind==="pdf"
+   ?badgeCanvas(r,1000,1500,"#ffffff").then(function(c){return canvasBlob(c,"image/jpeg",0.9).then(blobBytes).then(function(b){out.push({bytes:b,w:c.width,h:c.height})})})
+   :badgeCanvas(r,1200,1800).then(function(c){return canvasBlob(c,"image/png").then(blobBytes).then(function(b){out.push({name:imageName(r),bytes:b})})});
+  return job.then(next)}
+ next().then(function(){
+  if(kind==="pdf"){download(pdfOf(out),base+".pdf");return "Downloaded a PDF of "+people(rows.length)+", one badge per page."}
+  if(out.length===1){download(new Blob([out[0].bytes],{type:"image/png"}),out[0].name);return "Downloaded the badge for "+rows[0].tag+"."}
+  download(zipOf(out),base+".zip");return "Downloaded "+out.length+" badge images in one .zip file."
+ }).then(finish,function(err){finish(msg(err))});
+ function finish(m){busy=false;syncPicked();$("selInfo").textContent=m}}
+$("bpdf").addEventListener("click",function(){runExport("pdf")});
+$("bimg").addEventListener("click",function(){runExport("img")});
 
 /* returning visitor sees their card */
 try{var mine=JSON.parse(localStorage.getItem(KEY)||"null");if(mine&&mine.tag){showResult(mine);
