@@ -53,6 +53,14 @@ groups as plain text instead. Or query the table in the Turso dashboard
 (`SELECT tag, full_name, age, gender, age_grade, group_name, created_at FROM
 youth_registrants ORDER BY code, seq`) and export it as CSV.
 
+## Superintendents (organiser only)
+Organiser view → **Superintendents** card → name, age, gender → **Add
+superintendent**. They get an `SU-###` badge (purple) straight away. There is
+no superintendent option on the public form; the server only accepts
+`action: 'superintendent'` with the organiser PIN. A superintendent can still
+type their name and age on the public form to see their badge again.
+Someone already registered in another group must be removed first.
+
 ## Exporting badges (PDF or images)
 Organiser view → **Badges** card. Tick people in the group lists (each group
 has an **All** box; **Select everyone** ticks the lot), then:

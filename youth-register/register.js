@@ -1,5 +1,5 @@
 (function(){
-var NAMES={KF:"Kingdom Finders",KS:"Kingdom Seekers",CO:"Coordinators"};
+var NAMES={KF:"Kingdom Finders",KS:"Kingdom Seekers",CO:"Coordinators",SU:"Superintendents"};
 var GRADES=[["Children (under 13)",0,12],["Teens (13–17)",13,17],["Youth (18–30)",18,30],["Adults (31+)",31,200]];
 function grade(a){for(var i=0;i<GRADES.length;i++)if(a>=GRADES[i][1]&&a<=GRADES[i][2])return GRADES[i][0];return GRADES[3][0]}
 function $(id){return document.getElementById(id)}
@@ -47,8 +47,8 @@ function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i)
 function prng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function fit(text,max,width,ratio){return Math.min(max,Math.floor(width/(Math.max(1,text.length)*ratio)))}
 function badgeSVG(r){
- var rnd=prng(hash(r.tag+"|"+r.name.toLowerCase())),KF=r.code==="KF",CO=r.code==="CO";
- var main=CO?"#8a6a2c":KF?"#1d4e9e":"#b8202b",deep=CO?"#3d3020":KF?"#12336e":"#7c121a",sky=CO?"#3d3020":KF?"#163f86":"#9a1a24",gold="#d9a441";
+ var rnd=prng(hash(r.tag+"|"+r.name.toLowerCase())),KF=r.code==="KF",CO=r.code==="CO",SU=r.code==="SU";
+ var main=SU?"#5b2a86":CO?"#8a6a2c":KF?"#1d4e9e":"#b8202b",deep=SU?"#331548":CO?"#3d3020":KF?"#12336e":"#7c121a",sky=SU?"#40195f":CO?"#3d3020":KF?"#163f86":"#9a1a24",gold="#d9a441";
  var u=String(r.tag).replace(/[^A-Za-z0-9]/g,""),parts=r.name.split(" "),first=parts[0],rest=parts.slice(1).join(" ");
  var o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" role="img" aria-label="Badge for '+esc(r.name)+'">';
  o+='<defs><clipPath id="cb'+u+'"><rect width="600" height="900" rx="30"/></clipPath><clipPath id="top'+u+'"><rect x="0" y="0" width="600" height="300"/></clipPath></defs>';
@@ -81,12 +81,12 @@ o+='</g><rect y="292" width="600" height="8" fill="'+gold+'"/>';
  o+='<text x="300" y="384" text-anchor="middle" fill="#1d1a16" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="'+fit(first,76,520,.72)+'">'+esc(first)+'</text>';
  o+='<text x="300" y="436" text-anchor="middle" fill="#4a433a" font-family="Source Sans 3,Arial,sans-serif" font-weight="600" font-size="'+fit(rest,38,520,.55)+'">'+esc(rest)+'</text>';
  var gl=(r.grade||grade(r.age)).replace(/ \(.*\)/,"");
- var pl=CO?"Program Coordinator":gl+" · Participant",pw=pl.length*11.5+48;
+ var pl=SU?"Program Superintendent":CO?"Program Coordinator":gl+" · Participant",pw=pl.length*11.5+48;
  o+='<rect x="'+(300-pw/2)+'" y="458" width="'+pw+'" height="38" rx="19" fill="'+main+'" fill-opacity=".12"/>';
  o+='<text x="300" y="484" text-anchor="middle" fill="'+deep+'" font-family="Source Sans 3,Arial,sans-serif" font-weight="700" font-size="19">'+esc(pl)+'</text>';
  /* group + tag block */
  o+='<rect x="40" y="524" width="520" height="168" rx="20" fill="'+main+'"/>';
- o+='<text x="300" y="568" text-anchor="middle" fill="#fff" font-family="Source Sans 3,Arial,sans-serif" font-weight="700" font-size="22" letter-spacing="1">'+esc(CO?"COORDINATOR":r.group.toUpperCase())+'</text>';
+ o+='<text x="300" y="568" text-anchor="middle" fill="#fff" font-family="Source Sans 3,Arial,sans-serif" font-weight="700" font-size="22" letter-spacing="1">'+esc(SU?"SUPERINTENDENT":CO?"COORDINATOR":r.group.toUpperCase())+'</text>';
  o+='<rect x="120" y="584" width="360" height="90" rx="14" fill="#fff"/>';
  o+='<text x="300" y="652" text-anchor="middle" fill="#1d1a16" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="64" letter-spacing="3">'+esc(r.tag)+'</text>';
  /* unique barcode */
@@ -159,12 +159,12 @@ function loadAdmin(){$("pgo").disabled=$("refresh").disabled=true;
  .catch(function(err){$("perr").textContent=msg(err)}).then(function(){$("pgo").disabled=$("refresh").disabled=false})}
 $("pf").addEventListener("submit",function(e){e.preventDefault();pinVal=$("pin").value;loadAdmin()});
 $("refresh").addEventListener("click",loadAdmin);
-/* KF, KS, CO, then by badge number (numeric, so KF-1000 comes after KF-999) */
-var ORDER={KF:0,KS:1,CO:2};
+/* KF, KS, CO, SU, then by badge number (numeric, so KF-1000 comes after KF-999) */
+var ORDER={KF:0,KS:1,CO:2,SU:3};
 function tagNum(t){return parseInt(String(t).split("-")[1],10)||0}
 function byGroupTag(a,b){return ((ORDER[a.code]==null?9:ORDER[a.code])-(ORDER[b.code]==null?9:ORDER[b.code]))||(tagNum(a.tag)-tagNum(b.tag))}
 function renderAdmin(){
- ["KF","KS","CO"].forEach(function(c){var l=adminRows.filter(function(r){return r.code===c}).sort(byGroupTag);
+ ["KF","KS","CO","SU"].forEach(function(c){var l=adminRows.filter(function(r){return r.code===c}).sort(byGroupTag);
   $("h"+c).textContent=NAMES[c]+" ("+l.length+")";
   $("l"+c).innerHTML=l.map(function(r){return '<li><label class="who"><input type="checkbox" class="sel" value="'+esc(r.tag)+'"'+(picked[r.tag]?" checked":"")+'><b>'+esc(r.tag)+"</b> "+esc(r.name)+" <span>· "+r.age+" · "+esc(r.gender)+'</span></label><button type="button" class="rm" data-tag="'+esc(r.tag)+'" data-name="'+esc(r.name)+'" aria-label="Remove '+esc(r.tag)+" "+esc(r.name)+'">Remove</button></li>'}).join("")||'<li class="note">No one yet</li>'});
  syncPicked();
@@ -181,12 +181,12 @@ $("adminView").addEventListener("click",function(e){
  api({action:"delete",pin:pinVal,tag:tag}).then(function(d){adminRows=d.registrants;renderAdmin();$("copied").textContent="Removed "+tag+" "+name+"."})
  .catch(function(err){b.disabled=false;b.textContent="Remove";$("copied").textContent=msg(err);if(err.status===404)loadAdmin()})});
 $("copy").addEventListener("click",function(){
- var txt=["KF","KS","CO"].map(function(c){var l=adminRows.filter(function(r){return r.code===c}).sort(byGroupTag);
+ var txt=["KF","KS","CO","SU"].map(function(c){var l=adminRows.filter(function(r){return r.code===c}).sort(byGroupTag);
   return NAMES[c]+" ("+l.length+")\n"+l.map(function(r){return r.tag+"  "+r.name}).join("\n")}).join("\n\n");
  var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();
  var ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();$("copied").textContent=ok?"Copied.":"Copy blocked — select the lists instead."});
 
-/* export: one CSV for Excel, grouped KF, KS, CO then by tag */
+/* export: one CSV for Excel, grouped KF, KS, CO, SU then by tag */
 function csvCell(v){var s=String(v==null?"":v);
  if(/^[=+\-@\t\r]/.test(s))s="'"+s; /* stop Excel treating a name as a formula */
  return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
@@ -200,6 +200,22 @@ $("export").addEventListener("click",function(){
  var a=document.createElement("a");a.href=url;a.download="youth-registrations-"+today()+".csv";document.body.appendChild(a);a.click();a.remove();
  setTimeout(function(){URL.revokeObjectURL(url)},1000);
  $("copied").textContent="Downloaded "+rows.length+" "+(rows.length===1?"person":"people")+"."});
+
+/* ---- superintendents: registered only here, with the organiser PIN (checked again on the server) ---- */
+$("suf").addEventListener("submit",function(e){e.preventDefault();
+ var name=$("suName").value.replace(/\s+/g," ").trim().toUpperCase(),rawAge=$("suAge").value.trim(),age=/^\d{1,3}$/.test(rawAge)?parseInt(rawAge,10):NaN,g=document.querySelector("input[name=sug]:checked");
+ $("suErr").className="err";$("suErr").textContent="";
+ var nerr=nameError(name);if(nerr)return $("suErr").textContent=nerr;
+ if(!(age>=1&&age<=120))return $("suErr").textContent="Please enter a valid age (a whole number).";
+ if(!g)return $("suErr").textContent="Please choose a gender.";
+ $("suAdd").disabled=true;$("suAdd").textContent="Adding…";
+ api({action:"superintendent",pin:pinVal,name:name,age:age,gender:g.value}).then(function(d){var r=d.registrant;
+  if(r.existing&&r.code!=="SU"){$("suErr").textContent=r.name+" is already registered as "+r.tag+" ("+(NAMES[r.code]||r.group)+"). Remove that registration first if they should be a superintendent.";return}
+  if(!r.existing)adminRows.push(r);
+  $("suf").reset();renderAdmin();
+  $("suErr").className="note";$("suErr").textContent=r.existing?r.name+" is already a superintendent ("+r.tag+").":"Added "+r.tag+" "+r.name+". Their badge is ready to download."})
+ .catch(function(err){$("suErr").textContent=msg(err)})
+ .then(function(){$("suAdd").disabled=false;$("suAdd").textContent="Add superintendent"})});
 
 /* ---- badge export: tick people, then one PDF (one badge per A4 page) or the badge PNGs ---- */
 function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}

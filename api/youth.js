@@ -8,6 +8,7 @@
 //   POST { action: 'spin', name, age, gender }           → { registrant }  (public)
 //   POST { action: 'coordinator', name, age, gender, code } → { registrant }
 //   POST { action: 'groups', pin }                       → { registrants: [...] }
+//   POST { action: 'superintendent', pin, name, age, gender } → { registrant } (organiser only)
 //   POST { action: 'delete', pin, tag }                  → { registrants: [...] } (after removal)
 //   GET  (admin bearer token)                            → { registrants: [...] }
 //
@@ -70,11 +71,20 @@ module.exports = async (req, res) => {
     if (body.action === 'delete') {
       if (!await checkSecret(db, res, 'pin', body.pin, 'YOUTH_ORGANISER_PIN', 'That PIN is not correct.')) return;
       const tag = typeof body.tag === 'string' ? body.tag.trim().toUpperCase() : '';
-      if (!/^(KF|KS|CO)-\d{1,6}$/.test(tag)) return res.status(400).json({ error: 'Unknown badge tag.' });
+      if (!/^(KF|KS|CO|SU)-\d{1,6}$/.test(tag)) return res.status(400).json({ error: 'Unknown badge tag.' });
       if (!await youth.deleteRegistrant(db, tag)) {
         return res.status(404).json({ error: `${tag} is not registered (already removed?).` });
       }
       return res.status(200).json({ registrants: await youth.listRegistrants(db) });
+    }
+
+    // Superintendents are registered by an organiser, never from the public form.
+    if (body.action === 'superintendent') {
+      if (!await checkSecret(db, res, 'pin', body.pin, 'YOUTH_ORGANISER_PIN', 'That PIN is not correct.')) return;
+      const { value, error } = youth.cleanPerson(body);
+      if (error) return res.status(400).json({ error });
+      const registrant = await youth.register(db, value, 'SU');
+      return res.status(registrant.existing ? 200 : 201).json({ registrant });
     }
 
     if (body.action === 'lookup') {

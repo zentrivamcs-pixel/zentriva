@@ -55,7 +55,8 @@ button:focus-visible,input:focus-visible,label.opt:focus-within{outline:3px soli
 footer{text-align:center;padding:0 16px 32px}
 footer button{background:none;border:0;color:var(--muted);text-decoration:underline;font:14px "Source Sans 3",sans-serif;cursor:pointer;min-height:44px}
 .groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
-.g{border-top:6px solid var(--find)}.g.KS{border-top-color:var(--seek)}.g.CO{border-top-color:#8a6a2c}.g.CO h2{color:#8a6a2c}
+.g{border-top:6px solid var(--find)}.g.KS{border-top-color:var(--seek)}.g.CO{border-top-color:#8a6a2c}.g.CO h2{color:#8a6a2c}.g.SU{border-top-color:#5b2a86}.g.SU h2{color:#5b2a86}
+#suf{display:grid;gap:12px;margin-bottom:14px;padding-bottom:16px;border-bottom:1px solid var(--line)}#suf .two{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:12px}
 .g h2{font-size:20px;color:var(--find)}.g.KS h2{color:var(--seek)}
 ol{margin:0;padding-left:0;list-style:none}ol li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
 ol .who{flex:1;color:inherit;font-size:inherit;white-space:normal}
@@ -70,7 +71,7 @@ ol span{color:var(--muted);font-size:14px;white-space:nowrap}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right}
 .admin{max-width:1000px}
 @media(max-width:640px){.groups{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-color-scheme:dark){.g h2{color:#8db0ff}.g.KS h2{color:#ff8f95}}
+@media(prefers-color-scheme:dark){.g h2{color:#8db0ff}.g.KS h2{color:#ff8f95}.g.SU h2{color:#c9a3ee}}
 </style></head><body>
 <header>
 <svg class="scene" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -148,6 +149,14 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:7px 8px;b
    <div class="note" id="selInfo" aria-live="polite" style="margin-top:10px">No one selected.</div></div>
   <div class="groups"><div class="card g KF"><div class="gh"><h2 id="hKF">Kingdom Finders</h2><label class="all"><input type="checkbox" class="selg" data-code="KF"> All</label></div><ol id="lKF"></ol></div><div class="card g KS"><div class="gh"><h2 id="hKS">Kingdom Seekers</h2><label class="all"><input type="checkbox" class="selg" data-code="KS"> All</label></div><ol id="lKS"></ol></div></div>
   <div class="card g CO" style="margin-top:16px"><div class="gh"><h2 id="hCO">Coordinators</h2><label class="all"><input type="checkbox" class="selg" data-code="CO"> All</label></div><ol id="lCO"></ol></div>
+  <div class="card g SU" style="margin-top:16px"><div class="gh"><h2 id="hSU">Superintendents</h2><label class="all"><input type="checkbox" class="selg" data-code="SU"> All</label></div>
+   <form id="suf" novalidate><p class="note" style="margin:0">Superintendents can only be registered here. They get an SU badge straight away.</p>
+    <div class="two"><label class="f">Full name<input type="text" id="suName" autocomplete="off" autocapitalize="characters" maxlength="80" style="text-transform:uppercase"></label>
+    <label class="f">Age<input type="number" id="suAge" inputmode="numeric" min="1" max="120" step="1"></label></div>
+    <fieldset><legend>Gender</legend><div class="opts"><label class="opt"><input type="radio" name="sug" value="Male"> Male</label><label class="opt"><input type="radio" name="sug" value="Female"> Female</label></div></fieldset>
+    <div><button class="btn" id="suAdd" type="submit">Add superintendent</button></div>
+    <div class="err" id="suErr" role="alert"></div></form>
+   <ol id="lSU"></ol></div>
   <div class="card" style="margin-top:16px"><h2>Balance check</h2><table><thead><tr><th>Age grade</th><th>Gender</th><th class="n">Finders</th><th class="n">Seekers</th></tr></thead><tbody id="bal"></tbody></table>
   <p class="note">Download for Excel saves everyone in one file (.csv) that opens in Excel or Google Sheets.</p></div>
  </div>

@@ -5,9 +5,10 @@
 //
 // Registrants are NOT members: no account, no fee. Each one is placed in one
 // of two groups, balanced by age grade + gender, and gets a tag (KF-001,
-// KS-001, CO-001 for coordinators) that is printed on their badge.
+// KS-001, CO-001 for coordinators, SU-001 for superintendents, who only an
+// organiser can register) that is printed on their badge.
 
-const GROUPS = { KF: 'Kingdom Finders', KS: 'Kingdom Seekers', CO: 'Coordinator' };
+const GROUPS = { KF: 'Kingdom Finders', KS: 'Kingdom Seekers', CO: 'Coordinator', SU: 'Superintendent' };
 const GENDERS = ['Male', 'Female'];
 const GRADES = [
   ['Children (under 13)', 0, 12],
